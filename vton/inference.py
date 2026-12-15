@@ -227,7 +227,7 @@ def _extract_garment_via_grabcut(rgb: np.ndarray, category: str) -> tuple[np.nda
         fg[:] = 1
 
     fg = _keep_significant_components(fg, min_ratio=0.12)
-    if category in ("Upper-body", "Dress"):
+    if category == "Upper-body":
         fg = _strip_hanger(small, fg)
 
     fg = cv2.morphologyEx(fg, cv2.MORPH_CLOSE, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (3, 3)))
@@ -235,7 +235,7 @@ def _extract_garment_via_grabcut(rgb: np.ndarray, category: str) -> tuple[np.nda
     small_rgb_clean = cv2.resize(small, (w, h), interpolation=cv2.INTER_LINEAR)
     fg_full = cv2.resize(fg.astype(np.float32), (w, h), interpolation=cv2.INTER_LINEAR)
     fg_bin = (fg_full > 0.5).astype(np.uint8)
-    if category in ("Upper-body", "Dress"):
+    if category == "Upper-body":
         # Blend only the inpainted collar strip from small_rgb_clean where rgb changed significantly.
         diff_inpaint = np.linalg.norm(rgb.astype(np.float32) - small_rgb_clean.astype(np.float32), axis=2)
         ys_fg = np.where(fg_bin > 0)[0]
@@ -878,7 +878,7 @@ def _fallback_parsing_mask(
     return mask
 
 
-def generate_tryon(person_path: str, garment_path: str, category: str) -> str:
+def generate_legacy_tryon(person_path: str, garment_path: str, category: str) -> str:
     """Impose the uploaded garment onto the person photo using local perception models."""
     for label, file_path in (("person", person_path), ("garment", garment_path)):
         if not file_path or not Path(file_path).is_file():
@@ -922,3 +922,9 @@ def generate_tryon(person_path: str, garment_path: str, category: str) -> str:
     out_path = OUTPUT_DIR / f"tryon_{datetime.now().strftime('%Y%m%d_%H%M%S_%f')}.png"
     Image.fromarray(composited).save(out_path)
     return str(out_path.resolve())
+
+
+def generate_tryon(person_path: str, garment_path: str, category: str) -> str:
+    from vton.catvton_backend import generate
+    result, _mask = generate(person_path, garment_path, category)
+    return result

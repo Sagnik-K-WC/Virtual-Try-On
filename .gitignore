@@ -103,3 +103,10 @@ local_paths.txt
 secrets/
 credentials/
 credentials.json
+
+# Keep local CatVTON checkout and model caches outside version control
+/CatVTON/
+.cache/
+
+# Public configuration template only (real credentials stay ignored)
+!.env.example

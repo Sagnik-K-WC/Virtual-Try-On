@@ -1,12 +1,15 @@
 """Gradio interface for the VTO Studio fashion stylist experience."""
 import gradio as gr
+import inspect
 from integration.pipeline import (
     run_tryon, run_pose_preview, run_segmentation_preview,
     garment_options_for_collection, run_person_check,
 )
-from recommendations import recommend_looks
+from garment_retrieval import recommend_with_images
+from vton.quality_backend import LOCAL, CLOUD
 
 CSS = """
+.gradio-container .prose h1, .gradio-container .prose h2, .gradio-container .prose h3 { color: #edf1ec !important; }
 :root {
   --ink: #f3f5ef;
   --muted: #9ba49d;
@@ -303,7 +306,10 @@ footer {
 
 
 def build_app():
-    with gr.Blocks(title="VTO Studio — AI Fashion Stylist") as demo:
+    opts = {"title": "VTO Studio — AI Fashion Stylist"}
+    if "css" in inspect.signature(gr.Blocks).parameters:
+        opts.update(css=CSS, theme=gr.themes.Soft(primary_hue="lime", secondary_hue="emerald"))
+    with gr.Blocks(**opts) as demo:
         gr.HTML("""<header id='hero'><div class='eyebrow'>VTO STUDIO · PERSONAL FASHION INTELLIGENCE</div>
         <h1>Find your look.<br>Then try it on.</h1>
         <p>Your AI fashion stylist studies the garment you upload, uses your occasion and style preferences to build outfit ideas, and lets you preview the selected garment with the project's Virtual Try-On inference pipeline.</p>
@@ -313,7 +319,8 @@ def build_app():
                 gr.Markdown("<div class='step'>01 / YOUR PHOTOS</div><div class='section-title'>Start with two images</div>")
                 person = gr.Image(label="Your photo", type="filepath", sources=["upload"], height=330)
                 gr.Markdown("<div class='subtle'>Tip: use a clear, front-facing, well-lit full or half-body photo.</div>")
-                person_status = gr.Markdown("Upload a photo to validate person presence.")
+                person_status = gr.Markdown("Photo check is optional and runs locally.")
+                check_person = gr.Button("Check photo (optional local YOLO)", size="sm")
                 person_preview = gr.Image(label="Person check", height=170, interactive=False, show_label=True)
             with gr.Column(scale=1, elem_classes="panel"):
                 gr.Markdown("<div class='step'>02 / GARMENT</div><div class='section-title'>Choose what to try</div>")
@@ -327,27 +334,39 @@ def build_app():
             with gr.Row():
                 budget = gr.Dropdown(["Under ₹1,500", "₹1,500–₹5,000", "₹5,000+"], value="₹1,500–₹5,000", label="Shopping budget")
                 fit = gr.Dropdown(["Regular", "Relaxed", "Slim"], value="Regular", label="Fit preference")
+            catalog_collection = gr.Dropdown(["Men's", "Women's", "All collections"], value="All collections", label="Catalog collection")
             recommend_btn = gr.Button("✦  Build my personalized looks", elem_id="recommend", variant="primary")
             garment_insight = gr.Markdown()
             recommendations = gr.Markdown("Your personalized outfit directions will appear here.")
             selected_pairing = gr.Dropdown(label="Choose a styling direction", choices=[], interactive=True, info="This is styling guidance; the uploaded garment remains the item used for try-on.")
+            catalog_gallery = gr.Gallery(label="Recommended garments from Hugging Face", columns=3, height=360, object_fit="contain")
+            catalog_status = gr.Markdown("Vision, stylist and retrieval status will appear here.")
         recommend_btn.click(
-            fn=recommend_looks,
-            inputs=[garment, occasion, style, budget, fit],
-            outputs=[recommendations, selected_pairing, garment_insight],
+            fn=recommend_with_images,
+            inputs=[garment, occasion, style, budget, fit, catalog_collection],
+            outputs=[recommendations, selected_pairing, garment_insight, catalog_gallery, catalog_status],
         )
         gr.Markdown("<div class='step'>04 / VIRTUAL FITTING ROOM</div><div class='section-title'>See the garment on your photo</div>")
         with gr.Group(elem_classes="panel"):
             with gr.Row():
-                collection = gr.Dropdown(choices=["Men's", "Women's", "Unisex"], value="Men's", label="Garment collection")
-                outfit_type = gr.Dropdown(choices=garment_options_for_collection("Men's"), value="T-Shirt", label="Garment type")
-            collection.change(lambda c: gr.Dropdown(choices=garment_options_for_collection(c), value=garment_options_for_collection(c)[0]), inputs=collection, outputs=outfit_type)
-            generate_btn = gr.Button("Generate virtual try-on", elem_id="generate", variant="primary")
-            generation_status = gr.Markdown("VTO status: ready — runs locally using SCHP human parsing and garment imposition.")
+                collection = gr.Dropdown(choices=["All types", "Men's", "Women's", "Unisex"], value="All types", label="Garment collection")
+                outfit_type = gr.Dropdown(choices=garment_options_for_collection("All types"), value=None, label="Garment type (required)", info="Select Dress or Gown for a one-piece outfit. This replaces the complete clothing region.")
+            collection.change(lambda c: gr.Dropdown(choices=garment_options_for_collection(c), value=None), inputs=collection, outputs=outfit_type)
+            engine = gr.Radio([LOCAL, CLOUD], value=LOCAL, label="Generative try-on engine")
+            consent = gr.Checkbox(value=False, label="I allow both uploaded photos to be sent to the public Hugging Face CatVTON Space for cloud generation.", visible=False)
+            engine.change(lambda model: gr.Checkbox(visible=model == CLOUD, value=False), engine, consent)
+            gr.Markdown("Local generation requires an installed CatVTON CUDA environment. Cloud generation uses a third-party GPU and may have queues or quotas. No pixel-overlay fallback.")
+            with gr.Accordion("Generation quality settings", open=False):
+                steps = gr.Slider(20, 75, value=50, step=5, label="Diffusion steps")
+                seed = gr.Slider(0, 10000, value=42, step=1, label="Random seed")
+            generate_btn = gr.Button("Generate high-quality virtual try-on", elem_id="generate", variant="primary")
+            generation_status = gr.Markdown("Select the garment type and generation engine to begin.")
             with gr.Row(equal_height=True):
-                result = gr.Image(label="Your virtual try-on result", type="filepath", height=440)
+                result = gr.Image(label="Generated try-on", type="filepath", height=440, interactive=False)
                 download = gr.File(label="Download your result")
-            generate_btn.click(run_tryon, inputs=[person, garment, outfit_type], outputs=[result, download, generation_status])
+            with gr.Accordion("Clothing replacement mask (local inference)", open=False):
+                mask_preview = gr.Image(label="White area is regenerated by CatVTON", type="filepath", interactive=False)
+            generate_btn.click(run_tryon, inputs=[person, garment, outfit_type, engine, consent, steps, seed], outputs=[result, download, generation_status, mask_preview])
         with gr.Accordion("Advanced perception tools", open=False):
             gr.Markdown("Optional model diagnostics from this repository. They are separate from the fashion recommendation and try-on steps.")
             with gr.Row():
@@ -359,6 +378,6 @@ def build_app():
             diag_status = gr.Markdown()
             pose_button.click(run_pose_preview, inputs=person, outputs=[pose_image, diag_status])
             schp_button.click(run_segmentation_preview, inputs=person, outputs=[schp_image, diag_status])
-        person.change(fn=run_person_check, inputs=person, outputs=[person_status, person_preview, collection])
+        check_person.click(fn=run_person_check, inputs=person, outputs=[person_status, person_preview])
         gr.HTML("<footer><center>VTO STUDIO · Personalized fashion, powered by your project models</center></footer>")
     return demo

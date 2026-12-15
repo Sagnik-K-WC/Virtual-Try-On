@@ -1,3 +1,5 @@
+> **Quality upgrade:** Start with [START_HERE.md](START_HERE.md). The default Gradio generation path is now CatVTON; older documentation below describes the legacy overlay experiment.
+
 # Virtual Try-On System
 
 ### Automatic person-presence check and outfit collections

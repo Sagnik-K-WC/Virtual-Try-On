@@ -1,0 +1,4 @@
+gradio>=6.0,<7
+gradio-client>=2,<3
+Pillow>=10
+python-dotenv>=1.0
