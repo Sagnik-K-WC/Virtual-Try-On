@@ -1,5 +1,9 @@
 # Virtual Try-On System
 
+### Automatic person-presence check and outfit collections
+
+When a person photo is uploaded, the app checks for a person using a lightweight YOLO COCO detector. After a successful detection, it reveals Men's, Women's, and Unisex outfit tabs. This detects person presence only; it does not infer gender or identity. Each tab offers its own outfit types and Generate action.
+
 A machine-learning-based Virtual Try-On system combining human perception, garment processing, Virtual Try-On generation, and real-time camera interaction.
 
 The project is being developed as a unified system with two operating modes:
@@ -437,3 +441,18 @@ Complete System Evaluation
 ```
 
 The immediate technical priority is to create reusable interfaces between the validated perception components and the rest of the Virtual Try-On pipeline.
+---
+
+## Running the photo-based application
+
+A Gradio front end and modular inference adapters are available in `app.py`, `frontend/`, `integration/`, and `vton/`. Follow [the application setup guide](docs/application-setup.md) to install the UI, connect the separately running CatVTON Gradio service, and enable optional SCHP and YOLO diagnostic previews.
+
+**Important:** CatVTON source/weights and the YOLO pose checkpoint are not distributed in this repository. The CatVTON adapter must be configured against the exact API exposed by the CatVTON version you run. The current application is photo-based, not a real-time webcam or 3D try-on system.
+
+---
+
+## Agentic Personalized Fashion Stylist (UI update)
+
+The Gradio app now includes a fashion-stylist workflow: upload a person photo and garment photo, choose occasion/style/budget/fit preferences, receive three explained outfit pairings, select a garment type, and invoke the configured Virtual Try-On service. The recommendation step analyzes the garment's dominant visible color and combines it with the user's stated preferences. It is a transparent first-stage recommendation agent; it does not infer gender or identity from a photo.
+
+**Important model integration note:** the repository's `vton/inference.py` is a Gradio client adapter, not a bundled trained VTO checkpoint. It calls a separately running VTO service configured by `CATVTON_API_URL`, `CATVTON_API_NAME`, and `CATVTON_ARGS_JSON` in `.env`. The uploaded person and garment images are sent to that service when Generate is clicked. Until a compatible trained model service is running and configured, the UI and recommendation workflow work, but final image generation will report that the backend is not connected. See [`docs/agentic-fashion-stylist.md`](docs/agentic-fashion-stylist.md).
