@@ -1,190 +1,175 @@
-> **Quality upgrade:** Start with [START_HERE.md](START_HERE.md). The default Gradio generation path is now CatVTON; older documentation below describes the legacy overlay experiment.
+# VTO Studio — AI Fashion Stylist & Virtual Try-On
 
-# Virtual Try-On System
+An AI-powered fashion styling and virtual try-on application combining personalized outfit recommendations, visual garment analysis, fashion catalogue retrieval, human perception and diffusion-based image generation.
 
-### Automatic person-presence check and outfit collections
+VTO Studio allows users to upload a photograph of themselves and a garment, receive personalized outfit suggestions, and generate a virtual try-on image using the CatVTON model.
 
-When a person photo is uploaded, the app checks for a person using a lightweight YOLO COCO detector. After a successful detection, it reveals Men's, Women's, and Unisex outfit tabs. This detects person presence only; it does not infer gender or identity. Each tab offers its own outfit types and Generate action.
-
-A machine-learning-based Virtual Try-On system combining human perception, garment processing, Virtual Try-On generation, and real-time camera interaction.
-
-The project is being developed as a unified system with two operating modes:
-
-- **Photo-Based Virtual Try-On** — generates a high-quality try-on image from a person image and a garment image.
-- **Real-Time Virtual Try-On** — uses a camera-based perception and tracking pipeline to provide interactive clothing visualization.
+**Repository:** [Virtual-Try-On](https://github.com/Sagnik-K-WC/Virtual-Try-On)
 
 ---
 
-## Project Objective
+## 1. Project Overview
 
-The objective of this project is to develop a complete Virtual Try-On pipeline that can understand a person's body and clothing regions, process a target garment, and generate or render the garment on the person.
+Traditional online shopping makes it difficult to visualize how a garment might look on an individual before purchasing it.
 
-The system is designed around a shared human-perception layer consisting primarily of:
+VTO Studio explores a solution by combining AI-assisted fashion recommendations with image-based Virtual Try-On (VTON).
 
-- Person detection
-- Pose estimation
-- Human parsing / semantic segmentation
-- Body representation
+The application brings together two main workflows:
 
-These outputs will subsequently be combined with garment processing and Virtual Try-On generation.
+**AI Fashion Stylist**
 
-The project focuses on developing and integrating the machine-learning perception components while using a pretrained Virtual Try-On generation model for high-quality image synthesis.
+The system analyses an uploaded garment, considers the user's preferences and retrieves complementary garments from a fashion catalogue. It produces outfit suggestions based on occasion, style, budget and fit preferences.
+
+**Virtual Try-On**
+
+The system accepts a person photograph and a garment image, prepares the clothing replacement mask and uses CatVTON to generate an image showing the garment on the person.
+
+The project also investigates human pose estimation and semantic segmentation as components of a broader human-perception pipeline.
+
+## 2. Key Features
+
+### Personalized Fashion Recommendations
+
+- Garment image inspection and visual analysis.
+- Dominant-colour identification.
+- Occasion-based styling.
+- User-selected style, budget and fit preferences.
+- Outfit pairing suggestions with explanations.
+- Fashion catalogue retrieval using a Hugging Face-hosted dataset.
+- CLIP-based visual similarity and metadata-based reranking.
+
+### Virtual Try-On with CatVTON
+
+- Upload a person photograph and garment image.
+- Select the garment category.
+- Generate clothing replacement masks using the CatVTON preprocessing pipeline.
+- Run local GPU-based CatVTON inference.
+- Optional cloud inference through a third-party CatVTON service.
+- Preview and download generated results.
+- Configure diffusion inference steps and random seed.
+
+### Additional Perception Tools
+
+- Optional person detection using YOLO.
+- Pose estimation diagnostics.
+- SCHP human-parsing diagnostics.
+- Clothing-region segmentation and mask inspection.
+
+### Experimental Combined Outfit Try-On
+
+The interface includes an experimental workflow intended to combine an uploaded garment with a selected recommendation through two sequential CatVTON inference passes.
+
+This functionality is under development and is not considered a guaranteed demonstration feature.
 
 ---
 
-## System Architecture
-
-The planned system follows the architecture below:
+## 3. Application Workflow
 
 ```text
-                         USER
-                           │
-              ┌────────────┴────────────┐
-              │                         │
-        Photo Upload               Live Camera
-              │                         │
-              └────────────┬────────────┘
-                           │
-                    Person Detection
-                           │
-                     Pose Estimation
-                           │
-               Human Parsing / Segmentation
-                           │
-                   Body Representation
-                      /            \
-                     /              \
-              PHOTO MODE         LIVE MODE
-                  │                  │
-          Garment Processing      Tracking
-                  │                  │
-          Garment Alignment     Garment Fitting
-                  │                  │
-              CatVTON             Occlusion
-                  │                  │
-       High-Quality Image        Rendering
-                                     │
-                                  Real-Time
-                                     AR
+                USER
+                  |
+          Upload Person Photo
+                  |
+          Upload Garment Photo
+                  |
+          +-------+--------+
+          |                |
+      Garment          User Preferences
+      Analysis         Occasion / Style
+          |            Budget / Fit
+          |                |
+          +-------+--------+
+                  |
+          Fashion Stylist
+                  |
+          Garment Retrieval
+                  |
+          CLIP Reranking
+                  |
+          Outfit Recommendations
+                  |
+          Virtual Fitting Room
+                  |
+          Select Garment Category
+                  |
+          Human Parsing / Masking
+                  |
+               CatVTON
+                  |
+          Generated Try-On Image
+                  |
+          Preview / Download
 ```
 
-## Project Modes
-
-### 1. Photo-Based Virtual Try-On
-
-The photo-based pipeline is intended to produce a high-quality generated image.
-
-```text
-Person Image
-     │
-     ├── Person Detection
-     ├── Pose Estimation
-     └── Human Parsing
-              │
-              ↓
-      Body Representation
-              │
-Garment Image → Garment Processing
-              │
-              ↓
-       Garment Alignment
-              │
-              ↓
-           CatVTON
-              │
-              ↓
-      High-Quality VTO Image
-```
-
-CatVTON has already been successfully tested locally as the pretrained Virtual Try-On generation component.
-
-The complete integration with the perception pipeline is still under development.
+The recommendation workflow and virtual try-on workflow are integrated into one Gradio application.
 
 ---
 
-### 2. Real-Time Virtual Try-On
+## 4. Virtual Try-On Generation
 
-The real-time pipeline is intended to operate from a live camera feed.
+### CatVTON
 
-```text
-Camera
-  │
-  ↓
-Person Detection
-  │
-  ↓
-Pose / Segmentation
-  │
-  ↓
-Tracking
-  │
-  ↓
-Garment Fitting
-  │
-  ↓
-Occlusion Handling
-  │
-  ↓
-Real-Time Rendering
-```
+The project uses CatVTON as its pretrained diffusion-based virtual try-on generation model.
 
-The real-time pipeline will use lightweight perception, tracking, fitting, and rendering rather than attempting to run a computationally expensive diffusion-based VTO generator independently on every camera frame.
+CatVTON generates a new image conditioned on the person's photograph, the target garment and a clothing replacement mask.
 
----
+The local inference workflow includes:
 
-## Current Project Status
+1. Input image validation and preparation.
+2. Image resizing and padding.
+3. DensePose and SCHP-based clothing mask generation.
+4. Mask processing and validation.
+5. Loading the CatVTON pipeline and pretrained checkpoints.
+6. GPU-accelerated diffusion inference.
+7. Saving the generated result.
 
-```text
-✓ Project architecture defined
-✓ CatVTON successfully tested
-✓ Pose model trained/evaluated
-✓ LIP dataset verified
-✓ SCHP human parsing validated
-✓ Segmentation baseline documented
+The local implementation uses PyTorch and CUDA for GPU acceleration.
 
-⏳ Segmentation integration
-⏳ Garment processing
-⏳ Real-time pipeline
-⏳ Full system integration
-```
+The project integrates a pretrained model rather than claiming to train a complete diffusion-based VTO network from scratch.
 
-The project is currently transitioning from independently validated components toward system integration.
+### Local and Cloud Inference
+
+**Local inference**
+
+Runs CatVTON on a compatible local CUDA environment. The model checkpoints and dependencies must be available.
+
+**Cloud inference**
+
+An optional third-party Hugging Face CatVTON service can be used. Image transmission requires explicit consent. Availability, processing time and usage limits depend on the external service.
 
 ---
 
-# Completed Work
+## 5. Fashion Recommendation System
 
-## 1. Virtual Try-On Generation — CatVTON
+The fashion recommendation system combines visual garment analysis, user preferences and catalogue retrieval.
 
-CatVTON was set up and executed locally as a proof of concept.
+### Recommendation Pipeline
 
-Completed work includes:
+1. The user uploads a garment image.
+2. The system inspects the garment and extracts visual information, including dominant colour.
+3. The user provides occasion, style, budget and fit preferences.
+4. The stylist generates complementary outfit ideas.
+5. Candidate garments are retrieved from a Hugging Face-hosted fashion catalogue.
+6. CLIP-based visual similarity and metadata are used to rerank retrieved candidates.
+7. Recommendations are displayed in the Gradio interface.
 
-- CatVTON environment setup
-- PEFT / Accelerate compatibility resolution
-- Gradio / FastAPI / Starlette compatibility resolution
-- Dependency verification using `pip check`
-- Local Gradio application launch
-- Person image and garment image input
-- Successful upper-body Virtual Try-On generation
-
-**Current status:** CatVTON successfully tested as a pretrained VTO generation component.
-
-Detailed development history is available in [`docs/progress.md`](docs/progress.md).
+The recommendation system is a first-stage styling assistant. It does not infer a user's gender or identity from their photograph.
 
 ---
 
-## 2. Pose Estimation
+## 6. Machine Learning Experiments
 
-Human pose estimation is being developed as part of the human-perception layer.
+The project includes independent experiments in human pose estimation and human parsing.
 
-Experiments were performed using:
+### 6.1 Human Pose Estimation — YOLO
 
-- Ultralytics YOLO pose models
-- COCO Pose dataset
-- NVIDIA RTX 5060 Laptop GPU
+Pose estimation is used to identify human body keypoints and understand body posture.
 
-### YOLO26n — 5 Epochs
+Experiments were conducted using Ultralytics YOLO pose models and the COCO Pose dataset.
+
+**Hardware:** NVIDIA GeForce RTX 5060 Laptop GPU.
+
+#### YOLO26n — 5 Epochs
 
 | Metric | Result |
 |---|---:|
@@ -193,7 +178,7 @@ Experiments were performed using:
 | mAP50 | 0.745 |
 | mAP50-95 | 0.459 |
 
-### YOLO26s — 5 Epochs
+#### YOLO26s — 5 Epochs
 
 | Metric | Result |
 |---|---:|
@@ -202,31 +187,17 @@ Experiments were performed using:
 | mAP50 | 0.729 |
 | mAP50-95 | 0.431 |
 
-Additional continuation and fine-tuning experiments were investigated but were not adopted because they resulted in substantial performance degradation.
+Additional continuation and fine-tuning experiments were investigated. Further model evaluation is required before selecting the final pose-estimation model.
 
-The pose component remains an experimental/validated component and can be further developed during system integration.
+### 6.2 Human Parsing — SCHP
 
----
+Human parsing provides pixel-level semantic information about a person's body and clothing.
 
-## 3. Human Parsing / Segmentation
+The project uses **SCHP (Self-Correction for Human Parsing)** with the **LIP (Look Into Person)** dataset.
 
-Human parsing provides a pixel-level semantic representation of a person's body and clothing.
+The model supports semantic categories including upper clothes, pants, dress, coat, arms, legs, face, hair and shoes.
 
-It allows the system to distinguish regions such as:
-
-- Upper clothes
-- Dress
-- Coat
-- Pants
-- Arms
-- Legs
-- Face
-- Hair
-- Shoes
-
-### Dataset
-
-The project uses the **LIP (Look Into Person)** human-parsing dataset.
+#### LIP Dataset
 
 | Split | Images | Masks |
 |---|---:|---:|
@@ -234,15 +205,9 @@ The project uses the **LIP (Look Into Person)** human-parsing dataset.
 | Validation | 10,000 | 10,000 |
 | Test | 10,000 | — |
 
-Training and validation image/mask correspondence was programmatically verified with no missing or extra masks.
+Training and validation image-mask correspondence was programmatically verified.
 
-### Model
-
-The project uses **SCHP (Self-Correction for Human Parsing)** for the human-parsing component.
-
-The model was selected because it is specifically designed for human parsing and supports the 20-class LIP semantic label space.
-
-### Validated Baseline
+#### Validated SCHP Baseline
 
 The original SCHP evaluation pipeline was reproduced on the complete 10,000-image LIP validation set.
 
@@ -250,43 +215,65 @@ The original SCHP evaluation pipeline was reproduced on the complete 10,000-imag
 |---|---:|
 | Pixel Accuracy | 88.10% |
 | Mean Accuracy | 72.76% |
-| **Mean IoU** | **58.62%** |
+| Mean IoU | **58.62%** |
 
-**58.62% mIoU is the current official SCHP baseline for this project.**
+The pretrained SCHP evaluation is retained as the validated baseline. Experimental fine-tuning results were investigated but were not adopted as the replacement baseline.
 
-Additional evaluation and fine-tuning experiments were also investigated. The validated pretrained baseline is currently retained rather than using the experimental fine-tuned models.
+Detailed reports:
 
-Detailed documentation:
-
-- [`Segmentation Overview`](docs/perception/segmentation/README.md)
-- [`Validated Baseline`](docs/perception/segmentation/baseline.md)
-- [`Segmentation Experiments`](docs/perception/segmentation/experiments.md)
+- [Segmentation Overview](docs/perception/segmentation/README.md)
+- [Validated Baseline](docs/perception/segmentation/baseline.md)
+- [Segmentation Experiments](docs/perception/segmentation/experiments.md)
 
 ---
 
-# Technology Stack
+## 7. Technology Stack
 
 | Area | Technology |
 |---|---|
-| Programming | Python |
-| Deep Learning | PyTorch |
-| VTO Generation | CatVTON |
+| Programming Language | Python |
+| Deep Learning Framework | PyTorch |
+| Virtual Try-On Model | CatVTON |
+| Image Generation | Diffusion Models |
+| Visual Similarity | CLIP |
+| Person Detection | Ultralytics YOLO |
 | Pose Estimation | Ultralytics YOLO Pose |
 | Human Parsing | SCHP |
 | Human Parsing Dataset | LIP |
 | Pose Dataset | COCO Pose |
-| VTO Interface | Gradio |
+| Fashion Catalogue | Hugging Face Dataset |
+| User Interface | Gradio |
 | GPU Acceleration | NVIDIA CUDA |
-| Version Control | Git / GitHub |
+| Model and Dataset Hosting | Hugging Face |
+| Version Control | Git and GitHub |
 
 ---
 
-# Repository Structure
+## 8. Repository Structure
 
 ```text
 Virtual-Try-On/
 │
-├── README.md
+├── frontend/
+│   └── ui.py
+│
+├── recommendations.py
+├── garment_retrieval.py
+│
+├── integration/
+│   └── pipeline.py
+│
+├── perception/
+│   ├── pose/
+│   └── segmentation/
+│
+├── vton/
+│   ├── inference.py
+│   └── catvton_worker.py
+│
+├── garment/
+├── realtime/
+├── evaluation/
 │
 ├── docs/
 │   ├── architecture/
@@ -297,164 +284,114 @@ Virtual-Try-On/
 │   ├── setup/
 │   └── progress.md
 │
-├── perception/
-│   ├── pose/
-│   └── segmentation/
-│       ├── datasets/
-│       ├── evaluation/
-│       ├── experiments/
-│       └── inference/
+├── requirements/
 │
-├── garment/
-├── vton/
-├── realtime/
-├── integration/
-├── evaluation/
-│
-└── requirements/
+├── START_HERE.md
+└── README.md
 ```
 
-### Main directory responsibilities
+### Directory Responsibilities
 
-| Directory | Purpose |
+| Component | Responsibility |
 |---|---|
-| `perception/` | Human perception components |
-| `garment/` | Garment processing and representation |
-| `vton/` | Virtual Try-On generation |
-| `realtime/` | Live camera pipeline |
-| `integration/` | Integration between system components |
-| `evaluation/` | Evaluation utilities and metrics |
-| `docs/` | Technical documentation and project history |
+| `frontend/` | Gradio application interface |
+| `recommendations.py` | Garment analysis and recommendation logic |
+| `garment_retrieval.py` | Fashion catalogue retrieval and reranking |
+| `perception/` | Person perception, pose and segmentation |
+| `integration/` | Coordination of application workflows |
+| `vton/` | CatVTON inference and worker implementation |
+| `garment/` | Garment processing components |
+| `realtime/` | Future real-time processing development |
+| `evaluation/` | Evaluation utilities |
+| `docs/` | Technical documentation and development history |
 | `requirements/` | Environment and dependency specifications |
 
 ---
 
-# Team Responsibilities
+## 9. Setup and Execution
 
-The project is divided into three major technical areas.
+Start with the project-specific setup guide:
 
-### Person 1 — Human Perception ML
+**[START_HERE.md](START_HERE.md)**
 
-Responsible for:
+It provides the entry point for configuring the environment and running the application.
 
-- Pose estimation
-- Human parsing / segmentation
-- Person representation
-- Perception model evaluation
-- Integration of perception outputs
+The project requires a compatible Python environment and the dependencies specified by its setup documentation.
 
-### Person 2 — Garment and VTO Pipeline
+Local CatVTON inference additionally requires:
 
-Responsible for:
+- A compatible NVIDIA GPU and CUDA-enabled PyTorch environment.
+- The required CatVTON model checkpoints.
+- The required DensePose and SCHP model assets.
+- The configured local inference environment.
 
-- Garment preprocessing
-- Garment representation
-- Garment alignment
-- CatVTON integration
-- Photo-based Virtual Try-On pipeline
-
-### Person 3 — Real-Time Application
-
-Responsible for:
-
-- Camera input
-- Tracking
-- Real-time garment fitting
-- Occlusion handling
-- Rendering
-- User-facing application pipeline
-
-The final system will combine these components through shared interfaces.
+Model checkpoints and external datasets may need to be downloaded separately. They are not necessarily distributed with the repository.
 
 ---
 
-# Development Roadmap
+## 10. Current Development Status
 
-## Completed
+| Component | Status |
+|---|---|
+| Gradio application | Implemented |
+| Garment image analysis | Implemented |
+| Personalized styling workflow | Implemented; further validation ongoing |
+| Fashion catalogue retrieval | Implemented; further validation ongoing |
+| CLIP-based reranking | Implemented |
+| Local CatVTON inference | Successfully tested |
+| Cloud CatVTON option | Integrated as an optional path |
+| YOLO pose experiments | Evaluated; model selection ongoing |
+| SCHP human parsing | Validated baseline established |
+| Combined outfit try-on | Experimental |
+| Real-time webcam try-on | Future development |
 
-- [x] Define overall system architecture
-- [x] Establish photo and real-time VTO modes
-- [x] Validate CatVTON locally
-- [x] Set up and evaluate pose estimation experiments
-- [x] Acquire LIP human-parsing dataset
-- [x] Verify LIP image/mask correspondence
-- [x] Set up SCHP human parsing
-- [x] Reproduce original SCHP evaluation
-- [x] Establish 58.62% mIoU segmentation baseline
-- [x] Organize initial project repository and documentation
-
-## In Progress / Planned
-
-- [ ] Build reusable segmentation inference interface
-- [ ] Integrate segmentation into the common perception layer
-- [ ] Develop garment preprocessing
-- [ ] Develop garment alignment
-- [ ] Integrate perception outputs with CatVTON
-- [ ] Develop the photo-based end-to-end pipeline
-- [ ] Develop real-time camera processing
-- [ ] Implement tracking and garment fitting
-- [ ] Implement occlusion handling and rendering
-- [ ] Evaluate the complete integrated system
+The current application brings personalized styling and photo-based virtual try-on into a unified interface. Some advanced components remain experimental or require additional integration and validation.
 
 ---
 
-# Project Documentation
+## 11. Limitations and Future Improvements
 
-### General Project
+Current limitations and planned improvements include:
 
-- [`Project Progress`](docs/progress.md) — chronological development history, experiments, decisions, and milestones.
+- Improve recommendation refresh consistency and garment compatibility.
+- Further validate catalogue retrieval and reranking.
+- Stabilize the combined outfit try-on workflow.
+- Finalize the pose-estimation model after comparative evaluation.
+- Improve integration between pose estimation, human parsing and the VTO pipeline.
+- Improve garment preprocessing and alignment.
+- Develop a real-time camera-based pipeline.
+- Investigate lightweight garment tracking, fitting and occlusion-aware rendering.
+- Evaluate the complete system using a larger and more diverse set of test images.
 
-### Human Parsing / Segmentation
-
-- [`Segmentation Overview`](docs/perception/segmentation/README.md)
-- [`Validated SCHP Baseline`](docs/perception/segmentation/baseline.md)
-- [`Segmentation Experiments`](docs/perception/segmentation/experiments.md)
-
-More documentation will be added as the remaining components are implemented.
-
----
-
-# Current Direction
-
-The project is currently moving from independently validated machine-learning components toward integration.
-
-The development sequence is:
-
-```text
-Project Architecture
-        ↓
-CatVTON Proof of Concept
-        ↓
-Pose Estimation Development
-        ↓
-LIP Dataset Preparation
-        ↓
-SCHP Human Parsing
-        ↓
-Validated Perception Components
-        ↓
-Component Integration
-        ↓
-Photo-Based Virtual Try-On
-        ↓
-Real-Time Virtual Try-On
-        ↓
-Complete System Evaluation
-```
-
-The immediate technical priority is to create reusable interfaces between the validated perception components and the rest of the Virtual Try-On pipeline.
----
-
-## Running the photo-based application
-
-A Gradio front end and modular inference adapters are available in `app.py`, `frontend/`, `integration/`, and `vton/`. Follow [the application setup guide](docs/application-setup.md) to install the UI, connect the separately running CatVTON Gradio service, and enable optional SCHP and YOLO diagnostic previews.
-
-**Important:** CatVTON source/weights and the YOLO pose checkpoint are not distributed in this repository. The CatVTON adapter must be configured against the exact API exposed by the CatVTON version you run. The current application is photo-based, not a real-time webcam or 3D try-on system.
+Real-time camera-based and 3D try-on are research directions, not completed capabilities of the current application.
 
 ---
 
-## Agentic Personalized Fashion Stylist (UI update)
+## 12. Development History
 
-The Gradio app now includes a fashion-stylist workflow: upload a person photo and garment photo, choose occasion/style/budget/fit preferences, receive three explained outfit pairings, select a garment type, and invoke the configured Virtual Try-On service. The recommendation step analyzes the garment's dominant visible color and combines it with the user's stated preferences. It is a transparent first-stage recommendation agent; it does not infer gender or identity from a photo.
+The repository documents the project's progression from individual ML experiments to an integrated fashion application.
 
-**Important model integration note:** the repository's `vton/inference.py` is a Gradio client adapter, not a bundled trained VTO checkpoint. It calls a separately running VTO service configured by `CATVTON_API_URL`, `CATVTON_API_NAME`, and `CATVTON_ARGS_JSON` in `.env`. The uploaded person and garment images are sent to that service when Generate is clicked. Until a compatible trained model service is running and configured, the UI and recommendation workflow work, but final image generation will report that the backend is not connected. See [`docs/agentic-fashion-stylist.md`](docs/agentic-fashion-stylist.md).
+Major milestones include:
+
+- Establishing the initial Virtual Try-On architecture.
+- Setting up and successfully testing CatVTON locally.
+- Resolving Python dependency and framework compatibility issues.
+- Conducting YOLO pose-estimation experiments.
+- Preparing and verifying the LIP human-parsing dataset.
+- Reproducing the SCHP validation baseline.
+- Developing the personalized fashion recommendation workflow.
+- Integrating fashion catalogue retrieval and CLIP-based reranking.
+- Developing the Gradio application and local CatVTON inference worker.
+- Introducing an experimental combined outfit try-on workflow.
+
+For the chronological development record, see [Project Progress](docs/progress.md).
+
+---
+
+## 13. Project Goal
+
+The long-term objective is to develop an integrated AI-powered fashion system that combines personalized styling, human perception and high-quality virtual garment generation.
+
+VTO Studio is the current application built toward this objective, combining fashion recommendations and image-based virtual try-on in one workflow.
+
+**Project Repository:** [Sagnik-K-WC/Virtual-Try-On](https://github.com/Sagnik-K-WC/Virtual-Try-On)
